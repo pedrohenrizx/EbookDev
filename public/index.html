@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Fluxo de Trabalho Visual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Navbar -->
+    <nav class="bg-white dark:bg-gray-800 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-xl font-bold text-primary cursor-pointer" onclick="navigate('dashboard')">Visual Workflow</span>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-4">
+                    <button class="nav-link px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700" onclick="navigate('dashboard')" id="nav-dashboard">Dashboard</button>
+                    <!-- <button class="nav-link px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700" onclick="navigate('editor')" id="nav-editor">Editor</button> -->
+                    <button id="theme-toggle" class="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none">
+                        <!-- Sun/Moon icon will be set via JS -->
+                        <span id="theme-icon">🌙</span>
+                    </button>
+                    <button class="auth-only px-3 py-2 rounded-md text-sm font-medium bg-red-500 text-white hover:bg-red-600 hidden" id="logout-btn">Sair</button>
+                    <button class="guest-only px-3 py-2 rounded-md text-sm font-medium bg-primary text-white hover:bg-blue-600" onclick="navigate('login')" id="nav-login">Entrar</button>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden">
+                    <button id="theme-toggle-mobile" class="p-2 mr-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none">
+                        <span id="theme-icon-mobile">🌙</span>
+                    </button>
+                    <button type="button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none" aria-controls="mobile-menu" aria-expanded="false" id="mobile-menu-button">
+                        <span class="sr-only">Abrir menu</span>
+                        <svg class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <button class="nav-link block px-3 py-2 rounded-md text-base font-medium w-full text-left hover:bg-gray-200 dark:hover:bg-gray-700" onclick="navigate('dashboard'); closeMobileMenu()" id="nav-dashboard-mobile">Dashboard</button>
+                <!-- <button class="nav-link block px-3 py-2 rounded-md text-base font-medium w-full text-left hover:bg-gray-200 dark:hover:bg-gray-700" onclick="navigate('editor'); closeMobileMenu()" id="nav-editor-mobile">Editor</button> -->
+                <button class="auth-only block px-3 py-2 rounded-md text-base font-medium bg-red-500 text-white hover:bg-red-600 w-full text-left hidden" id="logout-btn-mobile">Sair</button>
+                <button class="guest-only block px-3 py-2 rounded-md text-base font-medium bg-primary text-white hover:bg-blue-600 w-full text-left" onclick="navigate('login'); closeMobileMenu()" id="nav-login-mobile">Entrar</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex flex-col p-4 w-full h-full relative" id="main-container">
+        <!-- Views -->
+        <!-- Login View -->
+        <div id="view-login" class="view hidden w-full max-w-md mx-auto mt-10 p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+            <h2 class="text-2xl font-bold mb-6 text-center">Entrar</h2>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Email</label>
+                    <input type="email" id="login-email" required class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Senha</label>
+                    <input type="password" id="login-password" required class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                </div>
+                <div id="login-error" class="text-red-500 text-sm hidden"></div>
+                <button type="submit" class="w-full py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition">Entrar</button>
+            </form>
+            <p class="mt-4 text-center text-sm">Não tem uma conta? <a href="#" onclick="navigate('register')" class="text-primary hover:underline">Cadastre-se</a></p>
+        </div>
+
+        <!-- Register View -->
+        <div id="view-register" class="view hidden w-full max-w-md mx-auto mt-10 p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+            <h2 class="text-2xl font-bold mb-6 text-center">Cadastro</h2>
+            <form id="register-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Email</label>
+                    <input type="email" id="register-email" required class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Senha</label>
+                    <input type="password" id="register-password" required class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                </div>
+                <div id="register-error" class="text-red-500 text-sm hidden"></div>
+                <button type="submit" class="w-full py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition">Cadastrar</button>
+            </form>
+            <p class="mt-4 text-center text-sm">Já tem uma conta? <a href="#" onclick="navigate('login')" class="text-primary hover:underline">Entrar</a></p>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view hidden w-full h-full flex flex-col max-w-7xl mx-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold">Meus Fluxos de Trabalho</h2>
+                <button id="btn-new-workflow" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Novo Fluxo
+                </button>
+            </div>
+            <div id="workflow-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Workflow cards will be injected here -->
+                <p class="text-gray-500 dark:text-gray-400 italic" id="workflow-empty-state">Nenhum fluxo encontrado. Crie um novo!</p>
+            </div>
+
+            <!-- Modal Novo Fluxo -->
+            <div id="modal-new-workflow" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl w-full max-w-md mx-4">
+                    <h3 class="text-xl font-bold mb-4">Criar Novo Fluxo</h3>
+                    <form id="form-new-workflow">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-1">Nome do Fluxo</label>
+                            <input type="text" id="new-workflow-name" required class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                        </div>
+                        <div class="flex justify-end space-x-3">
+                            <button type="button" id="btn-cancel-new" class="px-4 py-2 border rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition">Cancelar</button>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition">Criar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Editor View -->
+        <div id="view-editor" class="view hidden w-full h-full flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold" id="editor-title">Editor de Fluxo</h2>
+                <div class="space-x-2">
+                    <button id="btn-add-block" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition flex items-center inline-flex">
+                        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Novo Bloco
+                    </button>
+                    <button class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition inline-flex" onclick="navigate('dashboard')">Voltar</button>
+                </div>
+            </div>
+
+            <!-- Drag and Drop Area -->
+            <div class="flex-grow bg-gray-100 dark:bg-gray-800 rounded-lg p-6 overflow-y-auto border-2 border-dashed border-gray-300 dark:border-gray-600">
+                <div id="editor-canvas" class="flex flex-col space-y-4 min-h-[300px]">
+                    <!-- Draggable blocks injected here -->
+                    <div id="editor-empty-state" class="text-center text-gray-500 py-10 italic">Clique em "Novo Bloco" para começar.</div>
+                </div>
+            </div>
+
+            <!-- Modal Editar Bloco -->
+            <div id="modal-edit-block" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl w-full max-w-lg mx-4 overflow-y-auto max-h-[90vh]">
+                    <h3 class="text-xl font-bold mb-4">Editar Etapa</h3>
+                    <form id="form-edit-block" class="space-y-4">
+                        <input type="hidden" id="edit-block-id">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Título</label>
+                            <input type="text" id="edit-block-title" required class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Notas</label>
+                            <textarea id="edit-block-notes" rows="3" class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Prazo</label>
+                            <div class="flex space-x-2">
+                                <input type="date" id="edit-block-deadline" class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring focus:border-primary">
+                                <button type="button" id="btn-export-ics" class="px-3 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 transition text-sm whitespace-nowrap" title="Exportar para Calendário">Gerar .ics</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Anexo</label>
+                            <div class="flex items-center space-x-2">
+                                <input type="file" id="edit-block-file" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-gray-300">
+                                <span id="upload-status" class="text-sm text-gray-500"></span>
+                            </div>
+                            <div id="current-file-container" class="mt-2 text-sm hidden">
+                                Arquivo atual: <a href="#" id="current-file-link" target="_blank" class="text-primary hover:underline"></a>
+                                <button type="button" id="btn-remove-file" class="ml-2 text-red-500 hover:underline">Remover</button>
+                            </div>
+                        </div>
+                        <div class="flex justify-end space-x-3 pt-4 border-t dark:border-gray-700">
+                            <button type="button" id="btn-cancel-edit" class="px-4 py-2 border rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition">Cancelar</button>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition">Salvar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- App Scripts -->
+    <script type="module" src="app.js"></script>
+    <script>
+        // Theme toggle logic (basic)
+        function updateThemeIcon(isDark) {
+            const icon = isDark ? '☀️' : '🌙';
+            document.getElementById('theme-icon').textContent = icon;
+            document.getElementById('theme-icon-mobile').textContent = icon;
+        }
+
+        const toggleTheme = () => {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                updateThemeIcon(false);
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                updateThemeIcon(true);
+            }
+        };
+
+        document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+        document.getElementById('theme-toggle-mobile').addEventListener('click', toggleTheme);
+
+        // Init theme
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            updateThemeIcon(true);
+        } else {
+            document.documentElement.classList.remove('dark');
+            updateThemeIcon(false);
+        }
+
+        // Mobile menu toggle
+        const btn = document.getElementById('mobile-menu-button');
+        const menu = document.getElementById('mobile-menu');
+        btn.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+        });
+        function closeMobileMenu() {
+            menu.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
